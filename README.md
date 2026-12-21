@@ -8,6 +8,7 @@ VS Code の設定を Git で管理し、どのマシンでも同じ環境にす�
 | 用途 | ランチャ | 内容 |
 | --- | --- | --- |
 | `viewer` | `code-viewer` | Markdown 閲覧（Mermaid・数式・画像込み） |
+| `cad` | `code-cad` | build123d のモデルを OCP CAD Viewer で見る |
 
 ## 仕組み
 
@@ -151,6 +152,25 @@ Markdown Preview Enhanced は VS Code の制限モード（Restricted Mode）で
   マシンごとに 1 回行う。`uninstall.sh --purge` で消える。
 - 用途ごとにデータディレクトリが分かれているので、viewer で登録しても他の用途や普通の `code` には影響しない。
 - 出どころの分からない md（ダウンロードしたものなど）は、登録したフォルダの外に置けば制限モードのまま開ける（プレビューは出ないので、ソースで見る）。
+
+### cad（build123d のモデルを見る）
+
+```bash
+code-cad ~/projects/kybotos/enclosures
+```
+
+OCP CAD Viewer 拡張が VS Code の中でビューアを開き、ポート 3939 で形状を受け取る
+（スタンドアロンの `python -m ocp_viewer` と同じポート。両方を同時には起動しない）。
+
+1. リポジトリをフォルダとして開く（ファイルを渡したときは、そのリポジトリのルートが一緒に開く。`OPEN_FILE_ROOT=1`）。
+   Python 拡張はリポジトリ直下の `.venv`（`uv sync` で作る）を使う。
+2. ビューアを開く: `Ctrl+Alt+V`（コマンドパレットの「OCP CAD Viewer: Open viewer」）。
+   `ocp_vscode` を import する Python ファイルを開いたときも、自動で開く。
+3. 統合ターミナル（`` Ctrl+` ``）から形状を送る。例: `uv run enclosures show <config>`
+
+- 初回はフォルダを信頼済みにする（制限モードでは拡張が動かない）。手順は viewer の節と同じで、cad の分として別に登録する。
+- 拡張の版と、リポジトリの `ocp_vscode` の版がずれていても表示はできる。拡張が `ocp_vscode` の更新（pip）を勧めてきても、
+  uv で管理しているリポジトリでは使わない（依存は `pyproject.toml` で上げる）。
 
 ## アンインストール
 

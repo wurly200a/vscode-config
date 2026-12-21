@@ -1,0 +1,5 @@
+// キーバインド
+[
+  // OCP CAD Viewer を開く（コマンドパレットの「OCP CAD Viewer: Open viewer」と同じ）
+  { "key": "ctrl+alt+v", "command": "ocpCadViewer.ocpCadViewer" }
+]

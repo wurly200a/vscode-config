@@ -1,0 +1,2 @@
+ms-python.python
+bernhard-42.ocp-cad-viewer
