@@ -10,6 +10,8 @@
 # 用途ごとの起動オプションは profiles/<name>/profile.conf（シェル変数）に書く:
 #   OPEN_FILE_ROOT=1   ファイルだけを渡されたとき、そのファイルの Git リポジトリの
 #                      ルート（Git 管理外ならファイルのディレクトリ）をフォルダとして一緒に開く
+#   REMOTE_SSH=1       引数に [user@]host:path を渡すと、Remote - SSH でリモートのファイル・
+#                      フォルダを開く（パスはホームディレクトリ起点か絶対パス）
 set -e
 
 name=$(basename "$0")
@@ -42,7 +44,76 @@ done
 repo=$(cd "$(dirname "$self")/.." && pwd)
 
 OPEN_FILE_ROOT=0
+REMOTE_SSH=0
 [ -f "$repo/profiles/$name/profile.conf" ] && . "$repo/profiles/$name/profile.conf"
+
+# パスを URI 用に % エンコードする（"/" はそのまま）
+uri_path() {
+  printf '%s' "$1" | od -An -v -tx1 | tr -d ' \n' | sed 's/../%&/g; s/%2f/\//g'
+}
+
+# リモートのパスを調べ、"D<絶対パス>"（ディレクトリ）か "F<絶対パス>" と "R<ルート>"（ファイル）を出力する
+remote_resolve() {
+  quoted=$(printf '%s' "$2" | sed "s/'/'\\\\''/g")
+  ssh "$1" sh -s <<EOF | sed -n 's/^@code-profile://p'
+p='$quoted'
+case "\$p" in
+  '~'|'') p=. ;;
+  '~/'*)  p=./\${p#??} ;;
+  /*)     ;;
+  *)      p=./\$p ;;
+esac
+if [ -d "\$p" ]; then
+  cd "\$p" && printf '@code-profile:D%s\n' "\$(pwd)"
+elif [ -f "\$p" ]; then
+  cd "\$(dirname "\$p")" || exit
+  dir=\$(pwd)
+  printf '@code-profile:F%s/%s\n' "\${dir%/}" "\$(basename "\$p")"
+  printf '@code-profile:R%s\n' "\$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+else
+  echo '@code-profile:N'
+fi
+EOF
+}
+
+if [ "$REMOTE_SSH" = "1" ]; then
+  # [user@]host:path を --folder-uri / --file-uri に置き換える（それ以外の引数はそのまま）
+  remote_root=""
+  for a in "$@"; do
+    shift
+    host=${a%%:*}
+    case "$a" in
+      -*|*://*) host="" ;;
+      *:*) ;;
+      *) host="" ;;
+    esac
+    case "$host" in */*) host="" ;; esac
+    # コロンを含むローカルのファイル名と、code -g の file:行 はローカル扱い
+    if [ -z "$host" ] || [ -e "$a" ] || [ -e "$host" ]; then
+      set -- "$@" "$a"
+      continue
+    fi
+    info=$(remote_resolve "$host" "${a#*:}")
+    uri="vscode-remote://ssh-remote+$host"
+    case "$info" in
+      D*)
+        set -- "$@" --folder-uri "$uri$(uri_path "${info#D}")"
+        ;;
+      F*)
+        file=$(printf '%s\n' "$info" | sed -n 's/^F//p')
+        root=$(printf '%s\n' "$info" | sed -n 's/^R//p')
+        # ルートを一緒に開くのは最初のファイルの分だけ
+        if [ "$OPEN_FILE_ROOT" = "1" ] && [ -z "$remote_root" ]; then
+          remote_root=$root
+          set -- "$@" --folder-uri "$uri$(uri_path "$root")"
+        fi
+        set -- "$@" --file-uri "$uri$(uri_path "$file")"
+        ;;
+      N) echo "no such file or directory: $a" >&2; exit 1 ;;
+      *) echo "cannot access via ssh: $a" >&2; exit 1 ;;
+    esac
+  done
+fi
 
 if [ "$OPEN_FILE_ROOT" = "1" ]; then
   # 引数にディレクトリが無く、ファイルがあるときだけ、最初のファイルのルートを先頭に足す

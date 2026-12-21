@@ -49,5 +49,10 @@
   },
   // プレビュー内のリンクで開いた .md もプレビューで開く（既定の Single Preview だとソースで開く）
   // 変更後は VS Code の再起動が要る
-  "markdown-preview-enhanced.previewMode": "Previews Only"
+  "markdown-preview-enhanced.previewMode": "Previews Only",
+
+  // ---- Remote - SSH ----
+  // プレビューの拡張はリモート側で動くので、接続先にも自動で入れる
+  "remote.SSH.defaultExtensions": ["shd101wyy.markdown-preview-enhanced"],
+  "remote.autoForwardPorts": false      // 閲覧だけなので、ポートの自動転送と通知を出さない
 }

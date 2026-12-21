@@ -113,6 +113,26 @@ Markdown Preview Enhanced のプレビューが読めるのは、**ワークス�
 - GUI から開くときは「File → Open File...」ではなく、**「File → Open Folder...」でリポジトリを開いてから**
   エクスプローラ（`Ctrl+Shift+E`）や `Ctrl+P` で md を開く。空のウィンドウで md だけを開くと画像が欠ける。
 
+#### SSH 先の md を開く（Remote - SSH）
+
+```bash
+code-viewer myhost:projects/foo/docs/plan.md   # ホームディレクトリ起点
+code-viewer user@myhost:/srv/docs/plan.md      # 絶対パス
+code-viewer myhost:projects/foo                # フォルダ
+```
+
+`myhost` は `~/.ssh/config` の Host 名など、`ssh myhost` でつながる名前。
+ローカルと同じく、リモートの Git リポジトリのルートを一緒に開くので、画像も表示される（`profile.conf` の `REMOTE_SSH=1`）。
+
+- 接続先ごとの初回は、VS Code Server と Markdown Preview Enhanced が接続先の `~/.vscode-server` に自動で入る。
+  それが終わる前に md が開くので、**初回だけソースで表示される**。少し待ってウィンドウを閉じ、同じコマンドをもう一度実行する。
+- プレビューが出ないときは、リモートのフォルダも信頼済みにする。接続したウィンドウで、下の手順と同じ操作をする（ローカルの登録とは別）。
+- ランチャがパスを調べるときと VS Code の接続とで、SSH 接続は 2 回以上になる。鍵認証（ssh-agent）にしておくと入力が要らない。
+- 接続先の OS を聞かれて選ぶと、`settings.json` に `remote.SSH.remotePlatform` として**ホスト名が書き込まれる**。
+  このリポジトリは公開しているので、commit しないこと。
+- Windows のランチャは `host:path` に対応していない。
+  `code-viewer --remote ssh-remote+myhost /home/me/projects/foo` のようにフォルダを絶対パスで開く。
+
 #### 初回のみ: 自分のフォルダを「信頼済み」に登録する（マシンごと）
 
 Markdown Preview Enhanced は VS Code の制限モード（Restricted Mode）では動かない。
@@ -174,4 +194,4 @@ cp -r profiles/viewer profiles/<name>
 ## 未対応
 
 - WSL 内のファイルを Windows 側の `code-<name>` で開く連携（Remote - WSL と専用データディレクトリの組み合わせ）は未整備。
-- `profile.conf`（`OPEN_FILE_ROOT` など）は Linux / macOS のランチャだけが読む。Windows の `code-<name>.cmd` は引数をそのまま渡す。
+- `profile.conf`（`OPEN_FILE_ROOT`・`REMOTE_SSH` など）は Linux / macOS のランチャだけが読む。Windows の `code-<name>.cmd` は引数をそのまま渡す。

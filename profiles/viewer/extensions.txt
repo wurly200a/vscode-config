@@ -1,1 +1,2 @@
 shd101wyy.markdown-preview-enhanced
+ms-vscode-remote.remote-ssh
